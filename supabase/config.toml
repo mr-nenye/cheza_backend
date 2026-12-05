@@ -1,0 +1,5 @@
+# Local project id. Hosted project refs live in the dashboard, not here.
+project_id = "cheza"
+
+[db]
+major_version = 17

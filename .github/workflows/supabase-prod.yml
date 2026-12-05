@@ -1,0 +1,44 @@
+name: Deploy migrations to cheza-prod
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: supabase-cheza-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.CHEZA_PROD_DB_PASSWORD }}
+      SUPABASE_PROJECT_ID: ${{ secrets.CHEZA_PROD_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Require cheza-prod secrets
+        run: |
+          missing=0
+          for name in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::GitHub secret $name is empty."
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "Add SUPABASE_ACCESS_TOKEN, CHEZA_PROD_PROJECT_ID, and CHEZA_PROD_DB_PASSWORD on mr-nenye/cheza_backend."
+            exit 1
+          fi
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Link cheza-prod and apply migrations
+        run: |
+          supabase link --project-ref "$SUPABASE_PROJECT_ID"
+          supabase db push --yes --remote

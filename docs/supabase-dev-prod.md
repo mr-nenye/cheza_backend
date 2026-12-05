@@ -13,6 +13,28 @@ The same SQL is in `backend/supabase/migrations/`. The other project does not ha
 
 The API still reads the local SQLite file. Switching `backend/src/db.ts` to Postgres is the next change, after `DATABASE_URL` and `SUPABASE_SECRET_KEY` are in `.env.development` (see `.env.example`).
 
+## CI/CD
+
+Schema deploys belong to [cheza_backend](https://github.com/mr-nenye/cheza_backend). That is the only repo with a `supabase/` directory. [cheza_mobile](https://github.com/mr-nenye/cheza_mobile) keeps talking to the Hono API and is not linked to either database.
+
+| Workflow | When it runs | Target |
+| --- | --- | --- |
+| `Supabase CI` | every pull request | a local database on the runner |
+| `Deploy migrations to cheza-dev` | push to `develop`, or a manual run | cheza-dev |
+| `Deploy migrations to cheza-prod` | push to `main`, or a manual run | cheza-prod |
+
+GitHub repository secrets on `mr-nenye/cheza_backend`:
+
+| Secret | Value |
+| --- | --- |
+| `SUPABASE_ACCESS_TOKEN` | Account access token. When creating it, grant Read on Project Settings, API Keys, and API Key Secrets. |
+| `CHEZA_DEV_PROJECT_ID` | Reference ID of cheza-dev |
+| `CHEZA_DEV_DB_PASSWORD` | Database password of cheza-dev |
+| `CHEZA_PROD_PROJECT_ID` | Reference ID of cheza-prod |
+| `CHEZA_PROD_DB_PASSWORD` | Database password of cheza-prod |
+
+Create `develop` from `main` once those secrets exist. A push to `develop` applies the migrations to cheza-dev. Merging `develop` into `main` applies the same files to cheza-prod. Do not also turn on the dashboard GitHub integration. That deploys the same migrations a second time.
+
 Supabase replaces the encrypted SQLite file the API uses today. The phone keeps talking to the Hono API. You want two Supabase projects, `cheza-dev` and `cheza-prod`, and the same SQL migrations applied to both.
 
 The mobile app never gets a Supabase key. `src/api/client.ts` already calls `EXPO_PUBLIC_API_URL` (or `http://<your machine>:4000`). Auth, sessions, and password hashes stay in `backend/src`. Only the database moves.

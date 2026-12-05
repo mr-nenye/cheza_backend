@@ -1,0 +1,21 @@
+name: Supabase CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  migrations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Start the local database and apply migrations
+        run: supabase db start
+
+      - name: Fail if a schema object is missing from the migrations
+        run: supabase db diff --strict-coverage
